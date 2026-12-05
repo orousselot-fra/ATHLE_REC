@@ -1,0 +1,1 @@
+{"name":"piste-podium","private":true,"version":"3.0.0","type":"module","scripts":{"deploy:cloudflare":"wrangler deploy","dev:cloudflare":"wrangler dev"},"dependencies":{"@netlify/blobs":"^11.1.12"}}

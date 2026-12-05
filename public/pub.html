@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#25562a"><title>Résultats</title>
+<style>
+:root{--bg:#edf3ee;--c:#fff;--t:#14231a;--m:#5b6e60;--p:#25562a;--l:#d3dfd5;--soft:#e2eee5;--g:#f6d661;--s:#d5dae3;--b:#e3b184;--r:20px 5px 20px 5px}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1911;--c:#16271b;--t:#ebf4ed;--m:#9db5a3;--p:#1b4526;--l:#264130;--soft:#1e3626;--g:#7a6a14;--s:#4a5568;--b:#6b4423}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 Nunito,"Avenir Next","Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:40px}
+main{max-width:640px;margin:auto}header{background:var(--p);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px;border-radius:0 0 30px 0;display:flex;gap:12px;align-items:center}
+header img{width:56px;height:56px;border-radius:12px 3px 12px 3px}h1{margin:0;font-size:22px;line-height:1.2}header small{display:block;color:#ffffffcc;font-size:14px}
+.pg{padding:0 12px}details{margin:0}summary{list-style:none;display:flex;justify-content:space-between;margin:16px 0 8px;padding:11px 14px;background:var(--soft);border-radius:var(--r);font-weight:800;color:var(--p);text-transform:uppercase;font-size:14px;letter-spacing:.5px;cursor:pointer}
+summary::-webkit-details-marker{display:none}summary::after{content:'▾'}details:not([open])>summary::after{content:'▸'}
+.card{background:var(--c);border:1px solid var(--l);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}h3{margin:0 0 8px;font-size:17px}
+table{width:100%;border-collapse:collapse}td{padding:9px 5px;border-bottom:1px solid var(--l)}td.rk{width:46px;font-weight:800}tr.m1{background:var(--g)}tr.m2{background:var(--s)}tr.m3{background:var(--b)}tr.m1,tr.m2,tr.m3{color:#14231a}
+small{display:block;color:var(--m);font-size:13px}tr.m1 small,tr.m2 small,tr.m3 small{color:#3b4a40}.e{text-align:center;color:var(--m);padding:40px 10px}.f{text-align:center;color:var(--m);font-size:13px;margin-top:20px}
+</style></head><body><main><header><img src="logo.png" alt=""><div><h1 id="t">Résultats</h1><small id="s"></small></div></header><div class="pg" id="o"><p class="e">Chargement…</p></div><p class="f" id="f"></p></main>
+<script>
+const M=r=>['🥇','🥈','🥉'][r-1]||'',E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const D=d=>d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+async function go(){const id=location.hash.slice(1);const o=document.getElementById('o');
+ try{const r=await fetch('/api/pub?id='+encodeURIComponent(id));if(!r.ok)throw 0;const d=await r.json();
+  document.title=d.t;document.getElementById('t').textContent=d.t;document.getElementById('s').textContent=[D(d.d),d.l,d.club].filter(Boolean).join(' · ');
+  const g={};(d.b||[]).forEach(b=>(g[b.g]??=[]).push(b));
+  o.innerHTML=Object.keys(g).length?Object.entries(g).map(([n,L])=>`<details open><summary><span>${E(n)}</span></summary>${L.map(b=>`<div class="card"><h3>${E(b.t)}</h3><table>${b.rows.map(r=>`<tr class="${r.rk>0&&r.rk<4?'m'+r.rk:''}"><td class="rk">${M(r.rk)||r.rk||'–'}</td><td>${E(r.n)}${r.d?`<small>${E(r.d)}</small>`:''}</td><td>${E(r.v)}</td>${r.p!=null?`<td>${r.p} p</td>`:''}<td>${r.pr?'⭐':''}${r.cr?'🏆':''}</td></tr>`).join('')}</table></div>`).join('')}</details>`).join(''):'<p class="e">Aucun résultat publié pour le moment.</p>';
+  document.getElementById('f').textContent='Mis à jour le '+new Date(d.u).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}
+ catch(e){o.innerHTML='<p class="e">Cette page n’existe pas ou n’est plus publiée.</p>'}}
+go();setInterval(()=>{if(!document.hidden)go()},60000);addEventListener('hashchange',go);
+</script></body></html>
