@@ -18,7 +18,7 @@ function pf() {
   L.sort((x, y) => x.d.localeCompare(y.d));
   const ba = {}, bg = {}, tc = {}; PFm = new Map();
   // Référence : records du club chargés dans l'application (par catégorie, et « toutes catégories »)
-  (S.rec || []).forEach(r => { if (!r.e || r.v == null || r.s == 'X' || !EV[r.e]) return; const e = ev(r.e); if (r.c == 'TC') { const k = r.s + '|' + r.e; if (!(k in tc) || betterP(e, r.v, tc[k])) tc[k] = r.v; } else { const k = (CATS.indexOf(r.c) * 2 + (r.s == 'F' ? 0 : 1)) + '|' + r.e; if (!(k in bg) || betterP(e, r.v, bg[k])) bg[k] = r.v; } });
+  (S.rec || []).forEach(r => { if (!r.e || r.v == null || r.s == 'X' || !EV[r.e] || EV[r.e][1] == 'p') return; const e = ev(r.e); if (r.c == 'TC') { const k = r.s + '|' + r.e; if (!(k in tc) || betterP(e, r.v, tc[k])) tc[k] = r.v; } else { const k = (CATS.indexOf(r.c) * 2 + (r.s == 'F' ? 0 : 1)) + '|' + r.e; if (!(k in bg) || betterP(e, r.v, bg[k])) bg[k] = r.v; } });
   for (let i = 0; i < L.length;) {
     let j = i; while (j < L.length && L[j].d == L[i].d) j++;
     const B = L.slice(i, j);

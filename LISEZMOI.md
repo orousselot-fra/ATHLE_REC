@@ -81,4 +81,4 @@ Les données d'un club sont propres à chaque adresse. En changeant d'adresse :
 - `exemple-competitions.csv` : compétitions, y compris des épreuves combinées (Club → Importer → Compétitions).
 - `exemple-engagements.csv` et `exemple-engagements.txt` : engagements de 20 athlètes (compétition → Préparation → Importer des engagements).
 - `records_lcr78_depuis_pdf.json` : fichier de records du club tel que fourni (extraction du site). À charger dans **Records → Club → Charger un fichier**.
-- `records-club-lcr78-converti.json` : le même contenu déjà converti au format de l'application (411 records, dont 71 signalés « à vérifier »). Même chargement.
+- `records-club-lcr78-converti.json` : le même contenu déjà converti au format de l'application (411 records, dont 65 signalés « à vérifier », épreuves combinées rattachées à leurs épreuves). Même chargement.

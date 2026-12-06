@@ -30,7 +30,7 @@ function refEv(label) {
   if ((m = s.match(/^(\d+) ?km marche$/))) return ok('mr' + m[1]);
   if ((m = s.match(/^(\d+(?:[.,]\d+)?) ?km route$/))) return ok('r' + m[1].replace(/[.,]/, '_'));
   if ((m = s.match(/^4 ?x ?(\d+)( ?m)?$/))) return ok('4x' + m[1]);
-  const T = { 'semi-marathon': 'rsm', marathon: 'rmar', longueur: 'longueur', hauteur: 'hauteur', perche: 'perche', 'triple saut': 'triple', 'triple bond': 'triple', poids: 'poids', disque: 'disque', javelot: 'javelot', marteau: 'marteau', 'heure piste': '1h', 'balle 200 g': 'balle', balle: 'balle' };
+  const T = { triathlon: 'triathlon', tetrathlon: 'tetrathlon', quadrathlon: 'quadrathlon', pentathlon: 'pentathlon', hexathlon: 'hexathlon', heptathlon: 'heptathlon', octathlon: 'octathlon', enneathlon: 'enneathlon', decathlon: 'decathlon', 'semi-marathon': 'rsm', marathon: 'rmar', longueur: 'longueur', hauteur: 'hauteur', perche: 'perche', 'triple saut': 'triple', 'triple bond': 'triple', poids: 'poids', disque: 'disque', javelot: 'javelot', marteau: 'marteau', 'heure piste': '1h', 'balle 200 g': 'balle', balle: 'balle' };
   return T[s] ? ok(T[s]) : null;
 }
 const rClean = s => String(s ?? '').replace(/\s+/g, ' ').replace(/^([A-Z]) (?=[a-z]{3,})/, '$1').trim();
@@ -75,6 +75,28 @@ function rParseCells(cells) {
   if (!perf) for (let i = 0; i < rest.length; i++) { const m = rSplit(rest[i]); if (m) { perf = m.perf; rest[i] = m.name; break; } }
   return { ath: rest[0] ?? '', perf, date, lieuCell: rest.length > 1 ? rest[rest.length - 1] : '', lieuDash: String(cells[cells.length - 1] ?? '').trim() == '--' };
 }
+/* Épreuves combinées consécutives : les lignes de détail sont réparties d'après le nombre d'épreuves de chacune
+   (triathlon 3, quadrathlon 4, pentathlon 5…), car le PDF les place tantôt au-dessus, tantôt au-dessous de la ligne. */
+const R_NC = { triathlon: 3, tetrathlon: 4, quadrathlon: 4, pentathlon: 5, hexathlon: 6, heptathlon: 7, octathlon: 8, enneathlon: 9, decathlon: 10 };
+const rNItems = l => (l.match(/:/g) || []).length, rIsC = r => /athlon/.test(rLab(r.label)), rIsExa = d => /^ex æquo/.test(d);
+function rRedistribute(L) {
+  let i = 0;
+  while (i < L.length) {
+    if (!rIsC(L[i])) { i++; continue; }
+    let j = i; while (j < L.length && rIsC(L[j])) j++;
+    const run = L.slice(i, j);
+    if (run.length > 1) {
+      const pool = run.flatMap(r => r.det.filter(d => d.includes(':') && !rIsExa(d))), asg = []; let k = 0;
+      for (const r of run) {
+        const need = R_NC[rLab(r.label)] || 0; let sum = 0, kk = k; const take = [];
+        while (kk < pool.length && sum < need) { sum += rNItems(pool[kk]); take.push(pool[kk]); kk++; }
+        if (need && sum == need) { asg.push(take); k = kk; } else asg.push([]);
+      }
+      if (k == pool.length && asg.some(t => t.length)) run.forEach((r, n) => { r.det = [...asg[n], ...r.det.filter(d => !d.includes(':') || rIsExa(d))]; });
+    }
+    i = j;
+  }
+}
 function rBuild(rows) {
   const L = []; let last = null;
   for (const cells of rows) {
@@ -100,6 +122,7 @@ function rBuild(rows) {
       const mv = L[i - 1].det.filter(d => d.includes(':')); L[i - 1].det = L[i - 1].det.filter(d => !d.includes(':')); L[i].det.unshift(...mv);
     }
   }
+  rRedistribute(L);
   return L;
 }
 const rIncomplete = l => /(-|\bsous|\bsur|\bsainte?|\ben|\bde|\bla|\ble|\bles|\bd'|\bl')$/i.test(l.trim());
@@ -134,7 +157,7 @@ function rMake(o) {
   let t = e ? EV[e][1] : (pp ? pp.t : null), v = null, chk = !!o.chk;
   if (pp && (pp.t == t || (comb && pp.t == 'p'))) v = pp.v; else if (pp && !e && pp.t) { t = pp.t; v = pp.v; } else if (o.perf) chk = true;
   if (comb && pp && pp.t == 'p') t = 'p';
-  if (rel || comb) chk = true;
+  if (rel) chk = true;
   let ath = rClean(o.ath).replace(/\s*-\s*$/, ''), x = o.x || '';
   if (comb) { // épreuve combinée : le nom est isolé de la composition (ex. « 50 m H : 8"35 - Longueur : … »)
     const m = ath.match(R_NAME);
@@ -143,6 +166,7 @@ function rMake(o) {
   if (/^\d+ - \d+$/.test(rLab(lab)) && !o.perf) return null; // seconde ligne orpheline d'un relais « medley »
   if (!ath || ath == '--') { if (!o.perf && !(comb && x)) return null; chk = true; }
   if (!o.perf && !comb) chk = true;
+  if (comb && (!pp || !ath || !x)) chk = true;
   if (e && t == 't' && v != null) { const d = R_DIST(e); if (d) { const sp = d / (v / 100); if (sp < 1.2 || sp > 12.5) chk = true; } }
   if (o.lieuRebuilt) chk = true;
   const d = o.date && o.date != '--' ? o.date : '';
@@ -217,6 +241,15 @@ const recSorted = () => {
   const g = {}; rcRecs().forEach(r => (g[rGK(r)] ??= []).push(r));
   return Object.keys(g).sort((a, b) => a - b).map(k => [g[k][0].c, g[k][0].s, g[k].sort((x, y) => (x.o ?? 1e6 + evIdx(x.e || '')) - (y.o ?? 1e6 + evIdx(y.e || '')))]);
 };
+const rEid = r => r.e || refEv(r.n);
+function rParts(x) { // « 50 m H : 8"43 - Hauteur : 1 m 54 » → [{l:'50 m haies', p:'8"43'}, …]
+  const items = [], notes = [];
+  String(x || '').split(/\s+\|\s+/).forEach(chunk => {
+    if (/^ex æquo/.test(chunk)) { notes.push(chunk); return; }
+    chunk.split(/\s+-\s+/).forEach(seg => { const m = seg.match(/^\s*(.+?)\s*:\s*(.+?)\s*-?\s*$/); if (m) items.push({ l: rClean(m[1]).replace(/\s+H$/, ' haies'), p: rClean(m[2]).replace(/''/g, '"') }); else if (seg.replace(/-/g, '').trim()) notes.push(seg.trim()); });
+  });
+  return { items, notes };
+}
 const rFmtIn = r => rFmt(r).replace(/ m$/, '').replace(/ pts$/, '');
 const rDateNorm = d => { d = String(d || '').trim(); let m; if ((m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return m[3] + '/' + m[2] + '/' + m[1]; if ((m = d.match(/^(\d{4})$/))) return '00/00/' + m[1]; return d == '--' ? '' : d; };
 
@@ -225,22 +258,50 @@ function recSugg() {
   const best = {}, out = [];
   pf().forEach(p => { const a = p.a; [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([c, s]) => { const k = c + '|' + s + '|' + p.e.id, o = best[k]; if (!o || betterP(p.e, p.b, o.p.b)) best[k] = { c, s, p }; }); });
   Object.values(best).forEach(b => {
-    const R = rcRecs(), old = R.find(r => r.c == b.c && r.s == b.s && r.e == b.p.e.id);
-    if (old) { if (old.v != null && betterP(b.p.e, b.p.b, old.v)) out.push({ ...b, old }); }
+    const R = rcRecs(), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.p.e.id);
+    if (old) { if (old.v == null || betterP(b.p.e, b.p.b, old.v)) out.push({ ...b, old }); }
     else if (R.some(r => r.c == b.c && r.s == b.s)) out.push({ ...b, old: null });
   });
-  return out.sort((x, y) => rGK({ c: x.c, s: x.s }) - rGK({ c: y.c, s: y.s }) || evIdx(x.p.e.id) - evIdx(y.p.e.id));
+  return [...out, ...recSuggComb()].sort((x, y) => rGK({ c: x.c, s: x.s }) - rGK({ c: y.c, s: y.s }) || evIdx(x.comb ? x.id : x.p.e.id) - evIdx(y.comb ? y.id : y.p.e.id));
 }
+/* Totaux de points des triathlons et épreuves combinées saisis dans l'application */
+function recSuggComb() {
+  const best = {}, out = [];
+  S.comps.forEach(c => {
+    if (c.fmt != 'Combinées' && c.fmt != 'Triathlon') return;
+    c.ath.forEach(aid => {
+      const a = A(aid); if (!a) return; let id, evl;
+      if (c.fmt == 'Combinées') { const k = (c.ac && c.ac[aid]) || dflt(c, a); if (!k || !COMB[k]) return; id = COMB_EID[k]; evl = COMB[k].evs; }
+      else { evl = c.en.filter(x => x.a == aid).map(x => x.e); if (evl.length != 3) return; id = 'triathlon'; }
+      const L = evl.map(eid => { const e = ev(eid), en = c.en.find(x => x.a == aid && x.e == eid); return en ? { e, b: best_(e, en) } : null; });
+      if (L.some(x => !x || x.b == null)) return;
+      const tot = L.reduce((s, x) => s + (ptsC(c, a, x.e, x.b) || 0), 0); if (!tot) return;
+      const x = L.map(y => y.e.n + ' : ' + fmt(y.e, y.b)).join(' - ');
+      [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([cc, ss]) => { const k = cc + '|' + ss + '|' + id, o = best[k]; if (!o || tot > o.tot) best[k] = { c: cc, s: ss, id, tot, x, a, cmp: c }; });
+    });
+  });
+  Object.values(best).forEach(b => {
+    const R = rcRecs(), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.id);
+    if (old) { if (old.v == null || b.tot > old.v) out.push({ ...b, old, comb: 1 }); }
+    else if (R.some(r => r.c == b.c && r.s == b.s)) out.push({ ...b, old: null, comb: 1 });
+  });
+  return out;
+}
+const best_ = (e, en) => best(e, en);
 function applySugg(i) {
   if (RO) return;
   (i < 0 ? LASTSG : [LASTSG[i]]).forEach(s => {
-    if (!s) return; const p = s.p;
+    if (!s) return;
+    if (s.comb) { const rec = { c: s.c, s: s.s, e: s.id, n: EV[s.id][0], t: 'p', v: s.tot, p: s.tot + ' pts', a: s.a.pre + ' ' + s.a.nom.toUpperCase(), d: s.cmp.date.split('-').reverse().join('/'), l: s.cmp.lieu || '', chk: 0, x: s.x }; if (s.old) Object.assign(s.old, rec); else { rec.id = uid(); rec.o = Math.max(0, ...rcRecs().filter(r => r.c == s.c && r.s == s.s).map(r => r.o ?? 0)) + 1; rcRecs().push(rec); } return; }
+    const p = s.p;
     const rec = { c: s.c, s: s.s, e: p.e.id, n: p.e.n, t: p.e.t, v: p.b, p: fmt(p.e, p.b), a: p.a.pre + ' ' + p.a.nom.toUpperCase(), d: p.d.split('-').reverse().join('/'), l: p.c.lieu || '', chk: 0, x: '' };
     if (s.old) Object.assign(s.old, rec); else { rec.id = uid(); rec.o = Math.max(0, ...rcRecs().filter(r => r.c == s.c && r.s == s.s).map(r => r.o ?? 0)) + 1; rcRecs().push(rec); }
   });
   save(); re();
 }
-const suggHtml = SG => SG.length ? `<div class=card><h3>🆕 Nouveaux records détectés (${SG.length})</h3><small>Performances saisies dans l’application qui battent la référence du club.</small><table>${SG.map((s, i) => `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(s.p.e.n)}</small></td><td><b>${esc(fmt(s.p.e, s.p.b))}</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.p.a))}<small>${dt(s.p.d)} · ${esc(s.p.c.lieu)}</small></td><td class=imp><button onclick="applySugg(${i})">Valider</button></td></tr>`).join('')}</table><div class="top imp"><button class=pri onclick="applySugg(-1)">Tout valider</button></div></div>` : '';
+const suggHtml = SG => SG.length ? `<div class=card><h3>🆕 Nouveaux records détectés (${SG.length})</h3><small>Performances saisies dans l’application qui battent la référence du club.</small><table>${SG.map((s, i) => s.comb
+  ? `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(EV[s.id][0])}</small></td><td><b>${s.tot} pts</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.a))}<small>${dt(s.cmp.date)} · ${esc(s.cmp.lieu)}</small><small>${esc(rParts(s.x).items.map(k => k.l + ' ' + k.p).join(' · '))}</small></td><td class=imp><button onclick="applySugg(${i})">Valider</button></td></tr>`
+  : `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(s.p.e.n)}</small></td><td><b>${esc(fmt(s.p.e, s.p.b))}</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.p.a))}<small>${dt(s.p.d)} · ${esc(s.p.c.lieu)}</small></td><td class=imp><button onclick="applySugg(${i})">Valider</button></td></tr>`).join('')}</table><div class="top imp"><button class=pri onclick="applySugg(-1)">Tout valider</button></div></div>` : '';
 
 function vRecClub() {
   const R = rcRecs(), nchk = R.filter(r => r.chk).length, SG = recSugg(); LASTSG = SG;
@@ -250,7 +311,8 @@ function vRecClub() {
   return bar + `<div class=top><button class="${RCF == 'all' ? 'pri' : ''}" onclick="RCF='all';render()">Tous (${R.length})</button><button class="${RCF == 'chk' ? 'pri' : ''}" onclick="RCF='chk';render()">⚠ À vérifier (${nchk})</button></div>` + suggHtml(SG) + foldBar() +
     recSorted().map(([c, s, L]) => {
       const Lf = L.filter(keep); if (!Lf.length) return '';
-      return sec('rc|' + c + s, rGL(c, s), Lf.length, `<div class="top imp"><button onclick="qGroup('${c}','${s}')">Changer de catégorie</button><button class=del onclick="qGroupDel('${c}','${s}')">Supprimer le groupe</button></div><div class=card><table>${Lf.map(r => `<tr class="${r.chk ? 'chk' : ''}" onclick="qForm('${r.id}')"><td>${esc(r.n)}</td><td><b>${esc(rFmt(r))}</b></td><td>${r.chk ? '⚠ ' : ''}${esc(r.a)}<small>${esc(rDate(r))}${r.l ? ' · ' + esc(r.l) : ''}</small></td></tr>`).join('')}</table></div>`);
+      return sec('rc|' + c + s, rGL(c, s), Lf.length, `<div class="top imp"><button onclick="qGroup('${c}','${s}')">Changer de catégorie</button><button class=del onclick="qGroupDel('${c}','${s}')">Supprimer le groupe</button></div><div class=card><table>${Lf.map(r => { const P = rParts(r.x), d = P.items.map(k => esc(k.l + ' ' + k.p)).join(' · ') + (P.notes.length ? (P.items.length ? ' — ' : '') + esc(P.notes.join(' · ')) : '');
+        return `<tr class="${r.chk ? 'chk' : ''} ${d ? 'hasd' : ''}" onclick="qForm('${r.id}')"><td>${esc(r.n)}</td><td><b>${esc(rFmt(r))}</b></td><td>${r.chk ? '⚠ ' : ''}${esc(r.a)}<small>${esc(rDate(r))}${r.l ? ' · ' + esc(r.l) : ''}</small></td></tr>` + (d ? `<tr class=cmpd onclick="qForm('${r.id}')"><td colspan=3><small>${d}</small></td></tr>` : ''); }).join('')}</table></div>`);
     }).join('') + `<div class=top><button onclick="recCsvOut()">⬇ CSV</button><button onclick="recJsonOut()">⬇ JSON</button><button onclick="print()">PDF</button></div>`;
 }
 
@@ -258,8 +320,8 @@ function vRecClub() {
 function qForm(id) {
   const r = rcRecs().find(x => x.id == id) || { c: 'TC', s: 'F', e: '', n: '', p: '', a: '', d: '', l: '', chk: 0, x: '' };
   const g = {}; evs().forEach(e => (g[e.g || 'Autres'] ??= []).push(e));
-  const eo = '<option value="">— autre épreuve (texte libre) —</option>' + [...EG, 'Autres'].filter(k => g[k]).map(k => `<optgroup label="${k}">${g[k].map(e => `<option value="${e.id}" ${e.id == r.e ? 'selected' : ''}>${esc(e.n)}</option>`).join('')}</optgroup>`).join('');
-  modal(`<h3>${id ? 'Modifier le record' : 'Nouveau record'}</h3><label>Catégorie<select id=qc>${['TC', ...CATS].map(c => `<option value=${c} ${c == r.c ? 'selected' : ''}>${c == 'TC' ? 'Toutes catégories' : CATN[c]}</option>`).join('')}</select></label><label>Sexe<select id=qs>${[['F', 'Filles / Femmes'], ['G', 'Garçons / Hommes'], ['X', 'Mixte']].map(([v, l]) => `<option value=${v} ${v == r.s ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Épreuve<select id=qe>${eo}</select></label><label>Intitulé (si texte libre)<input id=qn value="${esc(r.e ? '' : r.n)}"></label><label>Performance<input id=qp value="${esc(r.v != null ? rFmtIn(r) : r.p)}" placeholder="7.55 · 2'14.64 · 5.55 · 1h31'18"></label><label>Athlète(s)<input id=qa value="${esc(r.a)}"></label><label>Date<input id=qd value="${esc(r.d)}" placeholder="jj/mm/aaaa (00/00/1988 si le jour est inconnu)"></label><label>Lieu<input id=ql value="${esc(r.l)}"></label><label class=ck><input type=checkbox id=qk ${r.chk ? 'checked' : ''}><span>À vérifier</span></label><label>Note<input id=qx value="${esc(r.x)}"></label>${r.raw ? `<small>Texte d’origine : ${esc(r.raw)}</small>` : ''}` + btns(id && `delQ('${id}')`, `saveQ('${id || ''}')`));
+  const eo = '<option value="">— autre épreuve (texte libre) —</option>' + [...EG, 'Combinées', 'Autres'].filter(k => g[k]).map(k => `<optgroup label="${k}">${g[k].map(e => `<option value="${e.id}" ${e.id == rEid(r) ? 'selected' : ''}>${esc(e.n)}</option>`).join('')}</optgroup>`).join('');
+  modal(`<h3>${id ? 'Modifier le record' : 'Nouveau record'}</h3><label>Catégorie<select id=qc>${['TC', ...CATS].map(c => `<option value=${c} ${c == r.c ? 'selected' : ''}>${c == 'TC' ? 'Toutes catégories' : CATN[c]}</option>`).join('')}</select></label><label>Sexe<select id=qs>${[['F', 'Filles / Femmes'], ['G', 'Garçons / Hommes'], ['X', 'Mixte']].map(([v, l]) => `<option value=${v} ${v == r.s ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Épreuve<select id=qe>${eo}</select></label><label>Intitulé (si texte libre)<input id=qn value="${esc(rEid(r) ? '' : r.n)}"></label><label>Performance<input id=qp value="${esc(r.v != null ? rFmtIn(r) : r.p)}" placeholder="7.55 · 2'14.64 · 5.55 · 1h31'18"></label><label>Athlète(s)<input id=qa value="${esc(r.a)}"></label><label>Date<input id=qd value="${esc(r.d)}" placeholder="jj/mm/aaaa (00/00/1988 si le jour est inconnu)"></label><label>Lieu<input id=ql value="${esc(r.l)}"></label><label class=ck><input type=checkbox id=qk ${r.chk ? 'checked' : ''}><span>À vérifier</span></label><label>Détail des épreuves (combinées : « 100 m haies : 13\"20 - Hauteur : 1 m 70 ») / note<textarea id=qx rows=3>${esc(r.x)}</textarea></label>${r.raw ? `<small>Texte d’origine : ${esc(r.raw)}</small>` : ''}` + btns(id && `delQ('${id}')`, `saveQ('${id || ''}')`));
 }
 function saveQ(id) {
   const e = qe.value || null, ee = e ? ev(e) : null, txt = qp.value.trim(); let t = ee ? ee.t : null, v = null; const pp = parsePerf(txt);

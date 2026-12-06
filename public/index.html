@@ -41,7 +41,7 @@ details.sec{border:0;margin:0}.sec>summary{list-style:none;display:flex;justify-
 .auto{display:inline-block;font-size:12px;font-weight:700;color:var(--btn);background:var(--soft);border-radius:10px;padding:3px 8px}.tms{display:flex;align-items:center;gap:10px;margin-top:8px}.tms span{font-size:14px;font-weight:700;color:var(--m)}.tms select{width:auto;flex:1}
 .chd{font:800 60px/1.1 ui-monospace,Menlo,monospace;text-align:center;margin:12px 0;color:var(--btn)}.chrow{display:flex;gap:6px;margin-top:8px}.chr{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:56px;text-align:left}.chr.done{background:var(--soft)}.chr b{font-size:20px}.qr{max-width:240px;margin:12px auto;background:#fff;padding:8px;border-radius:12px}
 .pbanner{display:none}
-tr.chk td:first-child{box-shadow:inset 3px 0 0 #ff7a1a}
+tr.chk td:first-child{box-shadow:inset 3px 0 0 #ff7a1a}tr.hasd td{border-bottom:0}tr.cmpd td{padding:0 5px 9px;line-height:1.35}tr.cmpd small{font-size:12px}
 small a{color:var(--btn)}.ro .fab,.ro .ctl button,.ro .imp{display:none}textarea{resize:vertical}
 @media print{.pbanner{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:18px}.pbanner img{width:56px;height:56px}.card{break-inside:avoid}.mini{display:none}nav,.tabs,.top,header button,.fab{display:none}header{position:static;background:#fff;color:#000;box-shadow:none}.hb h1{color:#000}.lg{display:none}body{padding:0;background:#fff;color:#000}tr.m1,tr.m2,tr.m3{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><main id="app"></main><dialog id="dlg"></dialog>
@@ -68,9 +68,10 @@ const sec=(k,l,n,inner)=>`<details class=sec ${FOLD[k]?'':'open'} data-k="${esc(
  CATN={PO:'Poussins',BE:'Benjamins',MI:'Minimes',CA:'Cadets',JU:'Juniors',ES:'Espoirs',SE:'Seniors',VE:'Vétérans'},CB=c=>c.combs||(c.comb?[c.comb]:[]),today=()=>new Date().toLocaleDateString('sv');
 const GL=a=>a.cat+' '+(a.sexe=='F'?'Filles':'Garçons');
 const grouped=l=>{const g={};l.forEach(a=>(g[CATS.indexOf(a.cat)*2+(a.sexe=='F'?0:1)]??=[]).push(a));return Object.keys(g).sort((x,y)=>x-y).map(k=>[GL(g[k][0]),g[k].sort(byName)])};
-const fmt=(e,v)=>v==null?'':e.t=='t'?(v>=360000?Math.floor(v/360000)+':'+String(Math.floor(v%360000/6000)).padStart(2,'0')+':'+((v%6000)/100).toFixed(2).padStart(5,'0'):v>=6000?Math.floor(v/6000)+"'"+((v%6000)/100).toFixed(2).padStart(5,'0'):(v/100).toFixed(2)):(v/100).toFixed(2)+' m';
+const fmt=(e,v)=>v==null?'':e.t=='p'?v+' pts':e.t=='t'?(v>=360000?Math.floor(v/360000)+':'+String(Math.floor(v%360000/6000)).padStart(2,'0')+':'+((v%6000)/100).toFixed(2).padStart(5,'0'):v>=6000?Math.floor(v/6000)+"'"+((v%6000)/100).toFixed(2).padStart(5,'0'):(v/100).toFixed(2)):(v/100).toFixed(2)+' m';
 const fin=(e,v)=>fmt(e,v).replace(' m','');
 function parse(e,s){s=String(s).trim().replace(',','.');if(!s)return null;
+ if(e.t=='p'){const x=parseInt(s,10);return x>=0?x:NaN}
  if(/^\d+$/.test(s)){const n=+s;return e.t=='t'?Math.floor(n/10000)*6000+(Math.floor(n/100)%100)*100+n%100:n}
  if(e.t!='t'){const x=parseFloat(s);return x>0?Math.round(x*100):NaN}
  if((s.match(/:/g)||[]).length==2){const [a,b,c]=s.split(':');return Math.round((+a*3600+ +b*60+ +c)*100)}
