@@ -41,7 +41,8 @@ const spark = (L, t) => {
 function vFiche(id) {
   const a = A(id); if (!a) return vAth();
   const sea = curSea(), P = pf().filter(p => p.a.id == id && (sea == 'all' || seasonOf(p.d) == sea)), pod = [0, 0, 0], by = {};
-  P.forEach(p => { const i = podOf(p.en.rk); if (i >= 0) pod[i]++; (by[p.e.id] ??= []).push(p); });
+  P.forEach(p => { if (p.c.fmt == 'Individuel') { const i = podOf(p.en.rk); if (i >= 0) pod[i]++; } (by[p.e.id] ??= []).push(p); });
+  [...new Set(P.filter(p => p.c.fmt != 'Individuel').map(p => p.c.id))].forEach(cid => { const cc = S.comps.find(x => x.id == cid), i = podOf(cc && cc.tr && cc.tr[id]); if (i >= 0) pod[i]++; });
   const ids = Object.keys(by).sort((x, y) => evIdx(x) - evIdx(y));
   const st = (n, l) => `<div><b>${n}</b><small>${l}</small></div>`;
   return head(esc(nm(a)), `<button onclick="athForm('${id}')">Modifier</button>`, '#/ath', `<small>${GL(a)}${a.club ? ' · ' + esc(a.club) : ''}</small>`) + seaSel() +
@@ -63,7 +64,7 @@ const seaLabel = s => s == 'all' ? 'toutes saisons' : 'saison ' + s;
 function bilanData(sea) {
   const ok = d => sea == 'all' || seasonOf(d) == sea, Cs = S.comps.filter(c => ok(c.date)), ath = {};
   const get = a => ath[a.id] ??= { a, c: new Set(), perfs: 0, m: [0, 0, 0], rp: 0, rc: 0 };
-  Cs.forEach(c => c.en.forEach(en => { const a = A(en.a); if (!a) return; const o = get(a); o.c.add(c.id); const i = podOf(en.rk); if (i >= 0) o.m[i]++; }));
+  Cs.forEach(c => { const tri = c.fmt != 'Individuel'; c.en.forEach(en => { const a = A(en.a); if (!a) return; const o = get(a); o.c.add(c.id); if (!tri) { const i = podOf(en.rk); if (i >= 0) o.m[i]++; } }); if (tri) Object.entries(c.tr || {}).forEach(([aid, k]) => { const a = A(aid), i = podOf(k); if (a && i >= 0) get(a).m[i]++; }); });
   pf().forEach(p => { if (!ok(p.d)) return; const o = get(p.a); o.perfs++; if (p.pr) o.rp++; if (p.cr) o.rc++; });
   const rows = Object.values(ath).sort((x, y) => (y.m[0] * 9 + y.m[1] * 3 + y.m[2]) - (x.m[0] * 9 + x.m[1] * 3 + x.m[2]) || byName(x.a, y.a));
   const sum = f => rows.reduce((s, r) => s + f(r), 0);
