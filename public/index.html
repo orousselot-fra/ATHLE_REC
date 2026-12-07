@@ -51,6 +51,7 @@ small a{color:var(--btn)}.ro .fab,.ro .ctl button,.ro .imp{display:none}textarea
 <script src="features.js"></script>
 <script src="records.js"></script>
 <script>
+(window.PPV=window.PPV||{}).index='2026-12-06.1';
 let R={},CFG=null,OFF=0,busy=0,tm=0,late=0,st='';
 try{R=JSON.parse(localStorage.getItem('pp2'))||{}}catch(e){}try{CFG=JSON.parse(localStorage.getItem('ppcfg'))}catch(e){}
 let RO=CFG?.role=='view',S=build();
@@ -195,10 +196,12 @@ async function joinClub(code){const m=String(code||jc.value).trim().toLowerCase(
 function leave(){if(!confirm('Quitter le club ? Une copie reste sur cet appareil.'))return;Object.values(R).forEach(o=>delete o.u);CFG=null;RO=false;cfgSave();persist();render()}
 function inv(k){const c=CFG.id+'.'+CFG.codes[k],url=location.origin+'/#join='+c,t=`Rejoins le club ${CFG.name} sur Piste & Podium (${k=='edit'?'saisie':'lecture seule'}) : ${url}\nCode : ${c}`;
  navigator.share?navigator.share({title:'Piste & Podium',text:t}).catch(()=>{}):navigator.clipboard.writeText(t).then(()=>alert('Invitation copiée :\n'+t))}
+function verCard(){const v=window.PPV||{},keys=['index','epreuves','features','records'],ver=keys.map(k=>v[k]||'ancienne version'),ok=ver.every(x=>x==v.index);
+ return `<div class=card><h3>Version</h3><small>${ok?'Application '+v.index+' – tous les fichiers sont à jour.':'⚠ Fichiers de versions différentes : '+keys.map((k,i)=>k+' '+ver[i]).join(' · ')+'. Redéployez tous les fichiers du dossier public, puis fermez et rouvrez l’application.'}</small></div>`}
 function vSet(){const n=Object.values(R).filter(o=>o.u).length;
  return head('Club')+(CFG?`<div class=card><h3>${esc(CFG.name||'Club')}</h3><small>${RO?'Lecture seule':'Saisie autorisée'} · ${esc(st||'connexion…')}${n?' · '+n+' modification(s) en attente':''}</small><div class=top><button class=pri onclick="sync()">Synchroniser</button><button onclick="leave()">Quitter le club</button></div>${CFG.codes?`<p class=m>Inviter un membre</p>${[['edit','Saisie (peut modifier)'],['view','Lecture seule']].map(([k,l])=>`<div class=row onclick="inv('${k}')"><span>${l}</span><span style="color:var(--m)">Partager</span></div>`).join('')}`:''}</div>`
  :`<div class=card><h3>Partager avec votre club</h3><small>Plusieurs personnes voient et saisissent en même temps, chacune depuis son téléphone.</small><label>Nom du club<input id=cn2></label><button class=pri onclick="mkClub()">Créer le club</button><label>Ou rejoindre avec un code d’invitation<input id=jc placeholder="abcdef.1234567890"></label><button onclick="joinClub()">Rejoindre</button></div>`)
- +`<div class=card><h3>Importer</h3><small>Fichier CSV (Excel : Enregistrer sous → CSV) ou texte collé.</small><div class=top><button class=imp onclick="impForm('ath')">Athlètes</button><button class=imp onclick="impForm('comp')">Compétitions</button></div></div>
+ +verCard()+`<div class=card><h3>Importer</h3><small>Fichier CSV (Excel : Enregistrer sous → CSV) ou texte collé.</small><div class=top><button class=imp onclick="impForm('ath')">Athlètes</button><button class=imp onclick="impForm('comp')">Compétitions</button></div></div>
  <div class=card><h3>Sauvegarde</h3><small>Copie complète au format JSON.</small><div class=top><button onclick="dl('sauvegarde-piste-podium.json',JSON.stringify(S),'application/json')">Exporter</button><button class=imp onclick="imp.click()">Importer</button><input id=imp type=file accept=.json hidden onchange="impF(this.files[0])"></div></div>
  <div class=card><button class="del imp" onclick="if(confirm('Tout effacer'+(CFG?' (pour tout le club)':'')+' ?')){S={ath:[],comps:[],ev:[],rec:S.rec||[]};save();render()}">Tout effacer</button><small>Les records du club sont conservés.</small></div>`}
 function impF(f){if(RO)return;f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!d.ath||!d.comps)throw 0;d.rec=d.rec||S.rec||[];S=d;save();render();alert('Sauvegarde importée')}catch(e){alert('Fichier invalide')}})}

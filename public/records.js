@@ -2,6 +2,14 @@
    Référence des anciens records : chargement d'un fichier (JSON du club, export de l'application, CSV),
    correction à la main, et utilisation comme référence pour la détection automatique des records. */
 
+/* Épreuves combinées garanties même si epreuves.js est d'une version plus ancienne (fichiers déployés à des moments différents) */
+(function () {
+  [['triathlon', 'Triathlon'], ['tetrathlon', 'Tétrathlon'], ['quadrathlon', 'Quadrathlon'], ['pentathlon', 'Pentathlon'], ['hexathlon', 'Hexathlon'], ['heptathlon', 'Heptathlon'], ['octathlon', 'Octathlon'], ['enneathlon', 'Ennéathlon'], ['decathlon', 'Décathlon']]
+    .forEach(([id, n]) => { if (!EV[id]) EV[id] = [n, 'p', 'Combinées']; });
+  if (!window.COMB_EID) window.COMB_EID = { pen_f: 'pentathlon', pen_h: 'pentathlon', pen_hp: 'pentathlon', hep_f: 'heptathlon', hep_h: 'heptathlon', dec_h: 'decathlon', dec_f: 'decathlon' };
+  (window.PPV = window.PPV || {}).records = '2026-12-06.1';
+})();
+
 /* ---------- Vocabulaire ---------- */
 const RC_ORD = ['TC', 'PO', 'BE', 'MI', 'CA', 'JU', 'ES', 'SE', 'VE'];
 const rGK = r => RC_ORD.indexOf(r.c) * 3 + ({ F: 0, G: 1, X: 2 }[r.s] ?? 1);
@@ -241,7 +249,7 @@ const recSorted = () => {
   const g = {}; rcRecs().forEach(r => (g[rGK(r)] ??= []).push(r));
   return Object.keys(g).sort((a, b) => a - b).map(k => [g[k][0].c, g[k][0].s, g[k].sort((x, y) => (x.o ?? 1e6 + evIdx(x.e || '')) - (y.o ?? 1e6 + evIdx(y.e || '')))]);
 };
-const rEid = r => r.e || refEv(r.n);
+const rEid = r => (r.e && EV[r.e]) ? r.e : refEv(r.n);
 function rParts(x) { // « 50 m H : 8"43 - Hauteur : 1 m 54 » → [{l:'50 m haies', p:'8"43'}, …]
   const items = [], notes = [];
   String(x || '').split(/\s+\|\s+/).forEach(chunk => {

@@ -1,4 +1,5 @@
 /* Piste & Podium – fonctions complémentaires (chargé avant le script principal ; tout est appelé à l'exécution) */
+(window.PPV = window.PPV || {}).features = '2026-12-06.1';
 let PFc = null, PFm = new Map(), SEAS = null, IMGC = null, IMGN = 'resultats', LASTB = [], LASTGS = [];
 const dlgOpen = h => { dlg.innerHTML = h; dlg.showModal(); };
 const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 9 ? y : y - 1; return s + '-' + (s + 1); };

@@ -1,6 +1,7 @@
 /* Catalogue des épreuves (France, athlètes valides) + épreuves combinées.
    Les identifiants existants (50m, hauteur, 2000mm…) sont conservés pour rester compatibles avec les données et les barèmes. */
 (() => {
+  (window.PPV = window.PPV || {}).epreuves = '2026-12-06.1';
   const E = {}, add = (id, n, t, g) => { E[id] = [n, t, g]; }, c2 = d => String(d).replace('.', ',');
   const SPRINT = 'Sprint', HAIES = 'Haies', REL = 'Relais', FOND = 'Demi-fond & fond', STEEP = 'Steeple', CROSS = 'Cross',
     ROUTE = 'Route', TRAIL = 'Trail & montagne', MARCHE = 'Marche', SAUTS = 'Sauts', LANC = 'Lancers';

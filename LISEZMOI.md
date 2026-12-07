@@ -62,6 +62,10 @@ Si vous envoyez les fichiers par l'interface web de GitHub, les dossiers cachés
 
 Les données des clubs sont conservées dans un Durable Object SQLite par club (créé automatiquement, aucune base à configurer). Le forfait gratuit suffit.
 
+## Mise à jour : toujours redéployer tous les fichiers
+
+Les fichiers du dossier `public/` fonctionnent ensemble (`index.html`, `epreuves.js`, `features.js`, `records.js`…). Mélanger des fichiers de versions différentes provoque des défauts d'affichage. L'onglet **Club → Version** indique si tous les fichiers sont à jour, et lequel est en retard le cas échéant. Après un déploiement, fermez complètement l'application puis rouvrez-la.
+
 ## Option B – Netlify
 
 1. Mettez le dossier dans un dépôt GitHub, puis Netlify → *Add new site* → *Import from Git* (aucun réglage), **ou** `npx netlify-cli deploy --prod` dans ce dossier.
